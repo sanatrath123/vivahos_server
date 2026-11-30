@@ -1,0 +1,8 @@
+{
+  "info": {
+    "name": "VivahOS V1",
+    "description": "Collection for the VivahOS V1 API. Requests will be added with their endpoints. Once authentication is available, obtain a Google ID token through the approved Google sign-in flow, submit it using the sign-in request, and reuse the resulting Express Session cookie via Postman's cookie jar. Keep Google ID tokens and cookies local.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": []
+}
