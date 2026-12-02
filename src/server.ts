@@ -1,25 +1,62 @@
 import { createApp } from './app';
+import { createMongoConnection } from './config/db.config';
 import { loadEnvironment } from './config/env.config';
+import { createRedisConnection } from './config/redis.config';
 
-function startServer() {
-  const { NODE_ENV, PORT } = loadEnvironment(process.env);
+function startServer(environment: ReturnType<typeof loadEnvironment>) {
+  const { NODE_ENV, PORT, MONGODB_URI, REDIS_URL, FRONTEND_ORIGIN } = environment;
+  const mongo = createMongoConnection(MONGODB_URI);
+  const redis = createRedisConnection(REDIS_URL);
+  const stopping = new AbortController();
   const host = '127.0.0.1';
-  const server = createApp().listen(PORT, host);
+  const server = createApp(
+    { mongodb: mongo.ping, redis: redis.ping },
+    { frontendOrigin: FRONTEND_ORIGIN, trustProxy: NODE_ENV === 'production' },
+  ).listen(PORT, host);
 
   server.once('listening', () => {
     console.info(`VivahOS server listening on http://${host}:${PORT} (${NODE_ENV})`);
+    if (stopping.signal.aborted) return;
+
+    void mongo.connect(stopping.signal).catch(() => {
+      if (!stopping.signal.aborted) console.error('MongoDB connection could not be started');
+    });
+    void redis.connect().catch(() => {
+      if (!stopping.signal.aborted) console.error('Redis connection could not be started');
+    });
   });
+
   server.once('error', (error: NodeJS.ErrnoException) => {
     console.error(`VivahOS server failed to listen (${error.code ?? 'unknown error'})`);
     process.exitCode = 1;
+    shutdown();
   });
 
+  async function closeConnections() {
+    const results = await Promise.allSettled([mongo.close(), Promise.resolve().then(redis.close)]);
+    if (results.some((result) => result.status === 'rejected')) {
+      console.error('VivahOS failed to close a service connection');
+      process.exitCode = 1;
+    }
+  }
+
   function shutdown() {
+    if (stopping.signal.aborted) return;
+    stopping.abort();
+
+    if (!server.listening) {
+      void closeConnections();
+      return;
+    }
+
+    const deadline = setTimeout(() => server.closeAllConnections(), 5_000).unref();
     server.close((error) => {
+      clearTimeout(deadline);
       if (error) {
         console.error('VivahOS server failed to shut down');
         process.exitCode = 1;
       }
+      void closeConnections();
     });
   }
 
@@ -27,9 +64,22 @@ function startServer() {
   process.once('SIGTERM', shutdown);
 }
 
-try {
-  startServer();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : 'VivahOS server failed to start');
-  process.exitCode = 1;
+function main() {
+  let environment: ReturnType<typeof loadEnvironment>;
+  try {
+    environment = loadEnvironment(process.env);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : 'Invalid server environment');
+    process.exitCode = 1;
+    return;
+  }
+
+  try {
+    startServer(environment);
+  } catch {
+    console.error('VivahOS server failed to start');
+    process.exitCode = 1;
+  }
 }
+
+main();

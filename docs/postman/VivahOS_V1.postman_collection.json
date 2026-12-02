@@ -4,5 +4,153 @@
     "description": "Collection for the VivahOS V1 API. Requests will be added with their endpoints. Once authentication is available, obtain a Google ID token through the approved Google sign-in flow, submit it using the sign-in request, and reuse the resulting Express Session cookie via Postman's cookie jar. Keep Google ID tokens and cookies local.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "item": []
+  "item": [
+    {
+      "name": "System Health",
+      "item": [
+        {
+          "name": "Get server and dependency health",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Public, with no role, session, request body, query parameters, or rate limit. Returns 200 after successful MongoDB and Redis pings, or 503 if either service is unavailable. Timestamps are UTC ISO 8601 strings. uptimeSeconds is a nonnegative integer."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Health returns 200 or 503 as JSON', () => {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 503]);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('Both dependencies are connected', () => {",
+                  "        pm.expect(body).to.have.all.keys('success', 'message', 'data');",
+                  "        pm.expect(body.success).to.eql(true);",
+                  "        pm.expect(body.message).to.eql('VivahOS API is healthy');",
+                  "        pm.expect(body.data).to.have.all.keys('status', 'uptimeSeconds', 'timestampUtc', 'services');",
+                  "        pm.expect(body.data.status).to.eql('OK');",
+                  "        pm.expect(Number.isInteger(body.data.uptimeSeconds) && body.data.uptimeSeconds >= 0).to.eql(true);",
+                  "        pm.expect(new Date(body.data.timestampUtc).toISOString()).to.eql(body.data.timestampUtc);",
+                  "        pm.expect(body.data.services).to.eql({ mongodb: 'CONNECTED', redis: 'CONNECTED' });",
+                  "    });",
+                  "} else if (pm.response.code === 503) {",
+                  "    pm.test('Dependency outage uses the standard error envelope', () => {",
+                  "        pm.expect(body).to.have.all.keys('success', 'error');",
+                  "        pm.expect(body.success).to.eql(false);",
+                  "        pm.expect(body.error).to.eql({ code: 'SERVICE_UNAVAILABLE', message: 'VivahOS API dependencies are unavailable' });",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/health",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "health"
+                  ]
+                },
+                "description": "Public, with no role, session, request body, query parameters, or rate limit. Returns 200 after successful MongoDB and Redis pings, or 503 if either service is unavailable. Timestamps are UTC ISO 8601 strings. uptimeSeconds is a nonnegative integer."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"VivahOS API is healthy\",\n  \"data\": {\n    \"status\": \"OK\",\n    \"uptimeSeconds\": 84210,\n    \"timestampUtc\": \"2026-11-21T08:30:00.000Z\",\n    \"services\": {\n      \"mongodb\": \"CONNECTED\",\n      \"redis\": \"CONNECTED\"\n    }\n  }\n}"
+            },
+            {
+              "name": "503 Service Unavailable (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/health",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "health"
+                  ]
+                },
+                "description": "Public, with no role, session, request body, query parameters, or rate limit. Returns 200 after successful MongoDB and Redis pings, or 503 if either service is unavailable. Timestamps are UTC ISO 8601 strings. uptimeSeconds is a nonnegative integer."
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"SERVICE_UNAVAILABLE\",\n    \"message\": \"VivahOS API dependencies are unavailable\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }
