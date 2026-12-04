@@ -1,17 +1,32 @@
 import { createApp } from './app';
 import { createMongoConnection } from './config/db.config';
 import { loadEnvironment } from './config/env.config';
+import { createGoogleVerifier } from './config/google-auth.config';
 import { createRedisConnection } from './config/redis.config';
+import { IndexedRedisSessionStore } from './config/session.store';
+import { createGoogleUserRepository } from './models/auth.repository';
+import { createAuthService } from './services/auth.service';
 
 function startServer(environment: ReturnType<typeof loadEnvironment>) {
   const { NODE_ENV, PORT, MONGODB_URI, REDIS_URL, FRONTEND_ORIGIN } = environment;
   const mongo = createMongoConnection(MONGODB_URI);
   const redis = createRedisConnection(REDIS_URL);
   const stopping = new AbortController();
-  const host = '127.0.0.1';
+  const host = NODE_ENV === 'development' ? 'localhost' : '127.0.0.1';
   const server = createApp(
     { mongodb: mongo.ping, redis: redis.ping },
-    { frontendOrigin: FRONTEND_ORIGIN, trustProxy: NODE_ENV === 'production' },
+    {
+      frontendOrigin: FRONTEND_ORIGIN,
+      trustProxy: NODE_ENV === 'production',
+      auth: {
+        service: createAuthService(createGoogleVerifier(environment.GOOGLE_CLIENT_ID), createGoogleUserRepository(mongo.connection)),
+        store: new IndexedRedisSessionStore(redis),
+        sendRedisCommand: redis.sendCommand,
+        secret: environment.SESSION_SECRET,
+        cookieDomain: environment.SESSION_COOKIE_DOMAIN,
+        allowLocalHttp: NODE_ENV === 'development',
+      },
+    },
   ).listen(PORT, host);
 
   server.once('listening', () => {

@@ -28,6 +28,7 @@ export function createRedisConnection(url: string) {
   }
 
   return {
+    client,
     connect: () => client.connect(),
     async ping() {
       return client.isReady && await sendCommand<string>(['PING']) === 'PONG';

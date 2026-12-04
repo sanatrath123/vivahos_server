@@ -18,6 +18,8 @@ const testEnvironment = {
   MONGODB_URI: 'mongodb://127.0.0.1:27017/vivahos_test',
   REDIS_URL: 'redis://127.0.0.1:6379',
   FRONTEND_ORIGIN: localOrigin,
+  GOOGLE_CLIENT_ID: 'synthetic.apps.googleusercontent.com',
+  SESSION_SECRET: 'synthetic-value-for-isolated-tests-only',
 };
 
 async function listen(app, context) {
@@ -41,9 +43,17 @@ test('environment validates both dependency URLs and production browser origin',
     MONGODB_URI: 'https://secret@example.invalid',
     REDIS_URL: 'redis://',
   }), { message: 'Invalid server environment: MONGODB_URI, REDIS_URL' });
-  assert.throws(() => loadEnvironment({ ...testEnvironment, NODE_ENV: 'production' }),
+  assert.throws(() => loadEnvironment({ ...testEnvironment, NODE_ENV: 'production', SESSION_COOKIE_DOMAIN: '.example.test' }),
+    { message: 'Invalid server environment: FRONTEND_ORIGIN, SESSION_COOKIE_DOMAIN' });
+  assert.throws(() => loadEnvironment({
+    ...testEnvironment, NODE_ENV: 'production', FRONTEND_ORIGIN: 'http://app.example.test', SESSION_COOKIE_DOMAIN: '.example.test',
+  }),
     { message: 'Invalid server environment: FRONTEND_ORIGIN' });
   assert.equal(loadEnvironment({ ...testEnvironment, FRONTEND_ORIGIN: '' }).FRONTEND_ORIGIN, undefined);
+  assert.equal(loadEnvironment({
+    ...testEnvironment, NODE_ENV: 'development',
+    FRONTEND_ORIGIN: 'http://localhost:5173', SESSION_COOKIE_DOMAIN: '.example.test',
+  }).FRONTEND_ORIGIN, 'http://localhost:5173');
 });
 
 test('public health uses the exact 200 shape and accepts no session', async (context) => {
@@ -136,7 +146,7 @@ test('malformed and oversized JSON use the validation envelope and absent routes
     });
   }
 
-  const missing = await fetch(url + '/api/v1/auth/me');
+  const missing = await fetch(url + '/api/v1/unimplemented');
   assert.equal(missing.status, 404);
   assert.deepEqual(await missing.json(), {
     success: false, error: { code: 'RESOURCE_NOT_FOUND', message: 'Resource not found' },

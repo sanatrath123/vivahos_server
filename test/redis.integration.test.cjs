@@ -1,7 +1,6 @@
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
-const { createServer } = require('node:net');
 const { test } = require('node:test');
 const { setTimeout: delay } = require('node:timers/promises');
 const express = require('express');
@@ -9,14 +8,7 @@ const { createApp } = require('../dist/app');
 const { createRedisConnection } = require('../dist/config/redis.config');
 const { globalErrorHandler } = require('../dist/middlewares/error.middleware');
 const { createRateLimiter } = require('../dist/middlewares/rateLimit.middleware');
-
-async function freePort() {
-  const socket = createServer().listen(0, '127.0.0.1');
-  await once(socket, 'listening');
-  const { port } = socket.address();
-  await new Promise((resolve) => socket.close(resolve));
-  return port;
-}
+const { freePort, startLocalRedis } = require('./support/local-redis.cjs');
 
 async function listen(app, context) {
   const server = app.listen(0, '127.0.0.1');
@@ -26,30 +18,8 @@ async function listen(app, context) {
 }
 
 test('local Redis backs the four limit tiers, health, and outage behavior', { timeout: 15_000 }, async (context) => {
-  const port = await freePort();
-  const process = spawn('redis-server', [
-    '--bind', '127.0.0.1', '--port', String(port), '--save', '', '--appendonly', 'no',
-  ]);
-  const processClosed = once(process, 'close');
-  // Capture the result immediately so missing redis-server cannot reject unobserved.
-  void processClosed.catch(() => {});
-  context.after(async () => {
-    process.kill();
-    await processClosed;
-  });
-  let output = '';
-  const ready = AbortSignal.timeout(5_000);
-  await Promise.race([
-    (async () => {
-      while (!output.includes('Ready to accept connections')) {
-        const [chunk] = await once(process.stdout, 'data', { signal: ready });
-        output += chunk;
-      }
-    })(),
-    processClosed.then(() => { throw new Error('The isolated redis-server exited before it was ready'); }),
-  ]);
-
-  const redis = createRedisConnection('redis://127.0.0.1:' + port);
+  const instance = await startLocalRedis(context);
+  const redis = createRedisConnection(instance.url);
   context.after(() => redis.close());
   await redis.connect();
   const healthUrl = await listen(createApp({ mongodb: async () => true, redis: redis.ping }), context);
@@ -91,8 +61,7 @@ test('local Redis backs the four limit tiers, health, and outage behavior', { ti
   assert.equal((await fetch(rateUrl + '/GENERAL_API')).status, 204);
   assert.equal(await redis.sendCommand(['GET', 'rl:GENERAL_API:127.0.0.1']), '1');
 
-  process.kill();
-  await processClosed;
+  await instance.stop();
   const outage = await fetch(healthUrl + '/api/v1/health', { signal: AbortSignal.timeout(5_000) });
   assert.equal(outage.status, 503);
   assert.equal((await outage.json()).error.code, 'SERVICE_UNAVAILABLE');
@@ -111,6 +80,8 @@ test('compiled server serves 503 at cold start and shuts down without cloud cred
       PORT: String(port),
       MONGODB_URI: `mongodb://127.0.0.1:${unavailablePort}/vivahos_test`,
       REDIS_URL: 'redis://127.0.0.1:' + unavailablePort,
+      GOOGLE_CLIENT_ID: 'synthetic.apps.googleusercontent.com',
+      SESSION_SECRET: 'synthetic-value-for-isolated-tests-only',
     },
   });
   const stopped = once(server, 'exit');

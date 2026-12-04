@@ -1,15 +1,22 @@
 import { createConnection } from 'mongoose';
 import { setTimeout } from 'node:timers/promises';
 
+export const MONGODB_DATABASE_NAME = 'VivahOS';
+
 export function createMongoConnection(uri: string) {
   const connection = createConnection();
   connection.on('error', () => console.error('MongoDB connection error'));
 
   return {
+    connection,
     async connect(signal: AbortSignal) {
       while (!signal.aborted) {
         try {
-          await connection.openUri(uri, { serverSelectionTimeoutMS: 5_000, bufferCommands: false });
+          await connection.openUri(uri, {
+            dbName: MONGODB_DATABASE_NAME,
+            serverSelectionTimeoutMS: 5_000,
+            bufferCommands: false,
+          });
           // After the first successful connection the driver manages reconnection.
           return;
         } catch {

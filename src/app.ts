@@ -3,10 +3,11 @@ import express from 'express';
 import helmet from 'helmet';
 import { globalErrorHandler } from './middlewares/error.middleware';
 import { createApiRouter } from './routes';
+import type { AuthRouterOptions } from './routes/auth.routes';
 import type { HealthProbes } from './services/health.service';
 import { AppError } from './utils/AppError.util';
 
-type AppOptions = { frontendOrigin?: string; trustProxy?: boolean };
+type AppOptions = { frontendOrigin?: string; trustProxy?: boolean; auth?: AuthRouterOptions };
 
 export function createApp(probes: HealthProbes, options: AppOptions = {}) {
   const app = express();
@@ -25,7 +26,7 @@ export function createApp(probes: HealthProbes, options: AppOptions = {}) {
     credentials: true,
   }));
   app.use(express.json({ limit: '2mb' }));
-  app.use('/api/v1', createApiRouter(probes));
+  app.use('/api/v1', createApiRouter(probes, options.auth, options.frontendOrigin));
   app.use((_request, _response, next) => next(new AppError('RESOURCE_NOT_FOUND')));
   app.use(globalErrorHandler);
   return app;
