@@ -1,5 +1,6 @@
 import { RedisStore } from 'connect-redis';
 import type { SessionData } from 'express-session';
+import type { SessionUser } from '../types/auth';
 import type { createRedisConnection } from './redis.config';
 import { AppError } from '../utils/AppError.util';
 
@@ -27,6 +28,11 @@ const touchSession = `
 const deleteSession = `
   redis.call('DEL', KEYS[1])
   redis.call('SREM', KEYS[2], KEYS[1])
+`;
+const replaceSession = `
+  if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+  redis.call('SET', KEYS[1], ARGV[2], 'KEEPTTL')
+  return 1
 `;
 
 function finish(operation: Promise<void>, callback?: Callback) {
@@ -76,6 +82,25 @@ export class IndexedRedisSessionStore extends RedisStore {
 
   async revoke(sid: string, userId: string) {
     await this.run(deleteSession, sid, userId);
+  }
+
+  async updateUser(sid: string, userId: string, update: (current: SessionUser) => SessionUser) {
+    const key = this.sessionKey(sid);
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const stored = await this.redis.sendCommand<string | null>(['GET', key]);
+      if (stored === null) throw new AppError('UNAUTHENTICATED');
+      const session = await this.serializer.parse(stored);
+      if (session.user?.userId !== userId) throw new AppError('UNAUTHENTICATED');
+      const user = update(session.user);
+      if (user === session.user) return;
+      // Keep the exact stored value as the compare key so simultaneous auth
+      // changes are preserved, and an expired or revoked session stays gone.
+      const replaced = await this.redis.sendCommand<number>([
+        'EVAL', replaceSession, '1', key, stored, this.serializer.stringify({ ...session, user }),
+      ]);
+      if (replaced === 1) return;
+    }
+    throw new Error('Session changed while it was being refreshed');
   }
 
   override destroy(sid: string, callback?: Callback) {

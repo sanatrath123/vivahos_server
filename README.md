@@ -12,7 +12,7 @@ Run these commands from the server repository using Node.js 24.12 or a later 24.
 | `PORT` | A whole number from 1 through 65535 |
 | `MONGODB_URI` | Required `mongodb+srv://` or `mongodb://` connection URI. The server explicitly selects the `VivahOS` application database. |
 | `REDIS_URL` | Required `rediss://` or `redis://` connection URL. Use the scheme for your Redis Cloud endpoint. |
-| `FRONTEND_ORIGIN` | Optional exact HTTP(S) origin for local browser calls, with no trailing slash. Required as HTTPS in production. |
+| `FRONTEND_ORIGIN` | Exact HTTP(S) browser origin with no trailing slash. Set it for browser sign-in and onboarding invite URLs. Required as HTTPS in production. |
 | `GOOGLE_CLIENT_ID` | Required OAuth web client ID. Use the same client ID configured by the frontend Google sign-in flow. |
 | `SESSION_SECRET` | Required random signing secret of at least 32 bytes. Generate it locally, for example with `openssl rand -hex 32`. |
 | `SESSION_COOKIE_DOMAIN` | Shared parent domain of the frontend and API, such as `.example.test`. Required in production. Leave blank for a host-only cookie in a non-production HTTPS fixture. |
@@ -27,7 +27,7 @@ The session and revocation index use multi-key Redis scripts. Use the configured
 
 `npm run typecheck` checks TypeScript without emitting files. `npm run build` writes compiled JavaScript to `dist/`. `npm test` runs controlled checks without loading local environment files. The Redis integration test needs `redis-server` on PATH to launch an isolated loopback instance. `npm start` runs the compiled output with variables supplied by the process environment. In production the app trusts one reverse-proxy hop, as specified for Nginx.
 
-Set `VIVAHOS_TEST_MONGOD` to a local `mongod` executable when running `npm test` to include the MongoDB user and membership integration test. It starts an isolated loopback database with synthetic data.
+Set `VIVAHOS_TEST_MONGOD` to a local `mongod` executable when running `npm test` to include the MongoDB user and onboarding tests. The onboarding test uses an isolated loopback replica set so it can verify MongoDB transactions with synthetic data.
 
 ## Postman
 

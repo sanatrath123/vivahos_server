@@ -1,10 +1,10 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import type { RedisReply } from 'rate-limit-redis';
 import type { IndexedRedisSessionStore } from '../config/session.store';
 import { createAuthController } from '../controllers/auth.controller';
 import { requireAuth, validateAuthOrigin } from '../middlewares/auth.middleware';
 import { createRateLimiter } from '../middlewares/rateLimit.middleware';
-import { createSessionMiddleware } from '../middlewares/session.middleware';
+import type { createSessionMiddleware } from '../middlewares/session.middleware';
 import type { createAuthService } from '../services/auth.service';
 
 export type AuthRouterOptions = {
@@ -16,14 +16,16 @@ export type AuthRouterOptions = {
   allowLocalHttp?: boolean;
 };
 
-export function createAuthRouter(options: AuthRouterOptions, frontendOrigin?: string) {
+export function createAuthRouter(
+  options: AuthRouterOptions,
+  sessionAccess: ReturnType<typeof createSessionMiddleware>,
+  generalLimiter: RequestHandler,
+  frontendOrigin?: string,
+) {
   const router = Router();
-  const { store, service, sendRedisCommand, secret, cookieDomain, allowLocalHttp } = options;
-  const { middleware: loadSession, loadForVerifiedSignIn, cookieOptions, canUseSession } = createSessionMiddleware(
-    store, { secret, domain: cookieDomain, frontendOrigin, allowLocalHttp },
-  );
+  const { store, service, sendRedisCommand } = options;
+  const { middleware: loadSession, loadForVerifiedSignIn, cookieOptions, canUseSession } = sessionAccess;
   const authLimiter = createRateLimiter('AUTH_TIER', sendRedisCommand);
-  const generalLimiter = createRateLimiter('GENERAL_API', sendRedisCommand, (request) => request.session?.user?.userId);
   const validateOrigin = validateAuthOrigin(frontendOrigin);
   const controller = createAuthController(service, store, cookieOptions, canUseSession);
 

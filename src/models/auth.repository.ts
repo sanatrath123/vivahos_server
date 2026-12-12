@@ -1,5 +1,6 @@
 import { mongo, type Connection, type Model, type Types } from 'mongoose';
-import { userSchema, type UserRecord } from './user.model';
+import { toSessionAdminProfile, userSchema, type UserRecord } from './user.model';
+import { createCollectionInitializer } from './initialize-model';
 import type { SaveGoogleUser } from '../services/auth.service';
 import type { SessionMembership } from '../types/auth';
 import { AppError } from '../utils/AppError.util';
@@ -13,23 +14,14 @@ function isIdentityDuplicate(error: unknown) {
 
 export function createGoogleUserRepository(connection: Connection): SaveGoogleUser {
   let users: Model<UserRecord> | undefined;
-  let initialization: Promise<void> | undefined;
+  const initializeUsers = createCollectionInitializer();
 
   return async ({ googleId, email, name, avatarUrl }) => {
     const db = connection.db;
     if (connection.readyState !== 1 || !db) throw new Error('MongoDB is unavailable');
     users ??= connection.model<UserRecord>('User', userSchema);
     const model = users;
-    // Model.init() caches rejected promises. Retry explicit initialization
-    // after transient failures and share each attempt across sign-ins.
-    initialization ??= (async () => {
-      await model.createCollection();
-      await model.createIndexes();
-    })().catch((error: unknown) => {
-      initialization = undefined;
-      throw error;
-    });
-    await initialization;
+    await initializeUsers(model);
 
     const filter = { googleId };
     const update = { $set: { email, name, avatarUrl, lastLoginAt: new Date() } };
@@ -95,17 +87,7 @@ export function createGoogleUserRepository(connection: Connection): SaveGoogleUs
       assignedCeremonyIds: active?.assignedCeremonyIds ?? [],
       isPhoneVerified: active?.isPhoneVerified ?? false,
       memberships,
-      adminProfile: profile ? {
-        phone: profile.phone,
-        hostSide: profile.hostSide,
-        isOnboarded: profile.isOnboarded,
-        subscription: {
-          planStatus: profile.subscription.planStatus,
-          amountPaid: profile.subscription.amountPaid,
-          paidAt: profile.subscription.paidAt?.toISOString() ?? null,
-          transactionId: profile.subscription.transactionId ?? null,
-        },
-      } : null,
+      adminProfile: profile ? toSessionAdminProfile(profile) : null,
     };
   };
 }

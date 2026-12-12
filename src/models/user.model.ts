@@ -1,5 +1,5 @@
 import { Schema, type InferSchemaType } from 'mongoose';
-import { hostSides, planStatuses, weddingRoles } from '../types/auth';
+import { hostSides, planStatuses, weddingRoles, type AdminProfile } from '../types/auth';
 
 const subscription = new Schema({
   planStatus: { type: String, enum: planStatuses, required: true, default: 'FREE_V1' },
@@ -42,3 +42,17 @@ userSchema.index({ ownedWeddingId: 1 }, {
 userSchema.index({ 'memberships.weddingId': 1, 'memberships.role': 1 });
 
 export type UserRecord = InferSchemaType<typeof userSchema>;
+
+export function toSessionAdminProfile(profile: NonNullable<UserRecord['adminProfile']>): AdminProfile {
+  return {
+    phone: profile.phone,
+    hostSide: profile.hostSide,
+    isOnboarded: profile.isOnboarded,
+    subscription: {
+      planStatus: profile.subscription.planStatus,
+      amountPaid: profile.subscription.amountPaid,
+      paidAt: profile.subscription.paidAt?.toISOString() ?? null,
+      transactionId: profile.subscription.transactionId ?? null,
+    },
+  };
+}
