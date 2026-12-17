@@ -327,7 +327,7 @@ test('verified localhost sign-in rotates a leftover HTTPS cookie without authent
 test('wedding guard denies cross-wedding, wrong roles, and unverified guests', () => {
   const check = (role, session, id) => {
     let result;
-    requireWeddingRole([role])({ session: { user: session }, params: { weddingId: id } }, {}, (error) => { result = error; });
+    requireWeddingRole([role])({ session: { user: session }, params: { weddingId: id } }, { locals: {} }, (error) => { result = error; });
     return result?.code;
   };
   assert.equal(check('ADMIN', user, weddingId), undefined);

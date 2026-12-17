@@ -28,6 +28,7 @@ export type AdminProfile = {
 
 export type SessionUser = {
   userId: string;
+  sessionEpoch?: string;
   email: string;
   name: string;
   avatarUrl: string | null;

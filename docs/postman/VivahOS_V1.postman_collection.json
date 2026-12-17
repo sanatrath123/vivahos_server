@@ -1568,6 +1568,2412 @@
               "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"INTERNAL_SERVER_ERROR\",\n    \"message\": \"Internal server error\"\n  }\n}"
             }
           ]
+        },
+        {
+          "name": "Get wedding details",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weddings",
+                "{{weddingId}}"
+              ]
+            },
+            "description": "Allows an Admin, Manager, or phone-verified Guest of this wedding. Manager and Guest responses omit masterBudget, managerInviteToken, managerInviteUrl, and totalStorageUsedBytes. Both YouTube fields can be null. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const isLocalHttp = /^http:\\/\\/(?:localhost|127\\.0\\.0\\.1|\\[::1\\])(?::\\d+)?\\//i.test(pm.variables.replaceIn(pm.request.url.toString()));",
+                  "if (isLocalHttp) pm.request.headers.upsert({ key: 'Origin', value: 'http://localhost:5173' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const status = pm.response.code;",
+                  "const body = pm.response.json();",
+                  "const codes = {400:'VALIDATION_ERROR',401:'UNAUTHENTICATED',403:'FORBIDDEN_ROLE',404:'RESOURCE_NOT_FOUND',429:'RATE_LIMIT_EXCEEDED',500:'INTERNAL_SERVER_ERROR'};",
+                  "pm.test('Returns an approved status and JSON content type', () => {",
+                  "    pm.expect(status).to.be.oneOf([200, 400, 401, 403, 404, 429, 500]);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Matches the role-scoped wedding contract', () => {",
+                  "    if (status !== 200) {",
+                  "        pm.expect(body).to.have.all.keys('success', 'error');",
+                  "        pm.expect(body.success).to.eql(false);",
+                  "        pm.expect(body.error.code).to.eql(codes[status]);",
+                  "        pm.expect(body.error.message).to.be.a('string');",
+                  "        if (status === 429) pm.expect(Number(pm.response.headers.get('Retry-After'))).to.be.above(0);",
+                  "        return;",
+                  "    }",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "    pm.expect(body).to.have.all.keys('success', 'message', 'data');",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.message).to.eql('Wedding details fetched');",
+                  "    const data = body.data;",
+                  "    const common = ['_id','title','brideName','groomName','primaryDate','universalInviteCode','universalInviteUrl','youtubeLiveUrl','youtubeEmbedUrl','myRole'];",
+                  "    const restricted = ['masterBudget','managerInviteToken','managerInviteUrl','totalStorageUsedBytes'];",
+                  "    pm.expect(data.myRole).to.be.oneOf(['ADMIN','MANAGER','GUEST']);",
+                  "    pm.expect(data).to.have.all.keys(data.myRole === 'ADMIN' ? common.concat(restricted) : common);",
+                  "    pm.expect(data._id).to.match(/^[a-f0-9]{24}$/);",
+                  "    pm.expect(new Date(data.primaryDate).toISOString()).to.eql(data.primaryDate);",
+                  "    for (const name of ['title','brideName','groomName','universalInviteCode']) pm.expect(data[name]).to.be.a('string');",
+                  "    pm.expect(data.universalInviteUrl.endsWith('/invite/' + data.universalInviteCode)).to.eql(true);",
+                  "    for (const name of ['youtubeLiveUrl','youtubeEmbedUrl']) pm.expect(data[name] === null || typeof data[name] === 'string').to.eql(true);",
+                  "    if (data.myRole === 'ADMIN') {",
+                  "        pm.expect(data.masterBudget).to.be.a('number').and.to.be.at.least(0);",
+                  "        pm.expect(data.managerInviteToken).to.match(/^[a-f0-9]{32}$/);",
+                  "        pm.expect(data.managerInviteUrl.endsWith('/join/manager/' + data.managerInviteToken)).to.eql(true);",
+                  "        pm.expect(Number.isInteger(data.totalStorageUsedBytes) && data.totalStorageUsedBytes >= 0).to.eql(true);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK Admin (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Allows an Admin, Manager, or phone-verified Guest of this wedding. Manager and Guest responses omit masterBudget, managerInviteToken, managerInviteUrl, and totalStorageUsedBytes. Both YouTube fields can be null. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Wedding details fetched\",\n  \"data\": {\n    \"_id\": \"673b2000a1b2c3d4e5f60010\",\n    \"title\": \"Synthetic Wedding\",\n    \"brideName\": \"Meera Example\",\n    \"groomName\": \"Aarav Example\",\n    \"primaryDate\": \"2027-03-15T00:00:00.000Z\",\n    \"universalInviteCode\": \"synthetic-wedding\",\n    \"universalInviteUrl\": \"https://app.example.test/invite/synthetic-wedding\",\n    \"youtubeLiveUrl\": null,\n    \"youtubeEmbedUrl\": null,\n    \"masterBudget\": 220000,\n    \"managerInviteToken\": \"00112233445566778899aabbccddeeff\",\n    \"managerInviteUrl\": \"https://app.example.test/join/manager/00112233445566778899aabbccddeeff\",\n    \"totalStorageUsedBytes\": 1234,\n    \"myRole\": \"ADMIN\"\n  }\n}"
+            },
+            {
+              "name": "200 OK Manager (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Allows an Admin, Manager, or phone-verified Guest of this wedding. Manager and Guest responses omit masterBudget, managerInviteToken, managerInviteUrl, and totalStorageUsedBytes. Both YouTube fields can be null. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Wedding details fetched\",\n  \"data\": {\n    \"_id\": \"673b2000a1b2c3d4e5f60010\",\n    \"title\": \"Synthetic Wedding\",\n    \"brideName\": \"Meera Example\",\n    \"groomName\": \"Aarav Example\",\n    \"primaryDate\": \"2027-03-15T00:00:00.000Z\",\n    \"universalInviteCode\": \"synthetic-wedding\",\n    \"universalInviteUrl\": \"https://app.example.test/invite/synthetic-wedding\",\n    \"youtubeLiveUrl\": null,\n    \"youtubeEmbedUrl\": null,\n    \"myRole\": \"MANAGER\"\n  }\n}"
+            },
+            {
+              "name": "200 OK Verified Guest (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Allows an Admin, Manager, or phone-verified Guest of this wedding. Manager and Guest responses omit masterBudget, managerInviteToken, managerInviteUrl, and totalStorageUsedBytes. Both YouTube fields can be null. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Wedding details fetched\",\n  \"data\": {\n    \"_id\": \"673b2000a1b2c3d4e5f60010\",\n    \"title\": \"Synthetic Wedding\",\n    \"brideName\": \"Meera Example\",\n    \"groomName\": \"Aarav Example\",\n    \"primaryDate\": \"2027-03-15T00:00:00.000Z\",\n    \"universalInviteCode\": \"synthetic-wedding\",\n    \"universalInviteUrl\": \"https://app.example.test/invite/synthetic-wedding\",\n    \"youtubeLiveUrl\": \"https://www.youtube.com/live/abcdefghijk\",\n    \"youtubeEmbedUrl\": \"https://www.youtube.com/embed/abcdefghijk\",\n    \"myRole\": \"GUEST\"\n  }\n}"
+            },
+            {
+              "name": "400 Bad Request (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Allows an Admin, Manager, or phone-verified Guest of this wedding. Manager and Guest responses omit masterBudget, managerInviteToken, managerInviteUrl, and totalStorageUsedBytes. Both YouTube fields can be null. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Invalid request payload\"\n  }\n}"
+            },
+            {
+              "name": "401 Unauthorized (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Allows an Admin, Manager, or phone-verified Guest of this wedding. Manager and Guest responses omit masterBudget, managerInviteToken, managerInviteUrl, and totalStorageUsedBytes. Both YouTube fields can be null. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"Authentication required\"\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden Cross-wedding or unverified Guest (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Allows an Admin, Manager, or phone-verified Guest of this wedding. Manager and Guest responses omit masterBudget, managerInviteToken, managerInviteUrl, and totalStorageUsedBytes. Both YouTube fields can be null. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"FORBIDDEN_ROLE\",\n    \"message\": \"Insufficient access to this wedding\"\n  }\n}"
+            },
+            {
+              "name": "404 Not Found (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Allows an Admin, Manager, or phone-verified Guest of this wedding. Manager and Guest responses omit masterBudget, managerInviteToken, managerInviteUrl, and totalStorageUsedBytes. Both YouTube fields can be null. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"RESOURCE_NOT_FOUND\",\n    \"message\": \"Resource not found\"\n  }\n}"
+            },
+            {
+              "name": "429 Too Many Requests (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Allows an Admin, Manager, or phone-verified Guest of this wedding. Manager and Guest responses omit masterBudget, managerInviteToken, managerInviteUrl, and totalStorageUsedBytes. Both YouTube fields can be null. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes."
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Retry-After",
+                  "value": "900"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"RATE_LIMIT_EXCEEDED\",\n    \"message\": \"Rate limit exceeded\"\n  }\n}"
+            },
+            {
+              "name": "500 Internal Server Error (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Allows an Admin, Manager, or phone-verified Guest of this wedding. Manager and Guest responses omit masterBudget, managerInviteToken, managerInviteUrl, and totalStorageUsedBytes. Both YouTube fields can be null. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes."
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"INTERNAL_SERVER_ERROR\",\n    \"message\": \"Internal server error\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update wedding settings",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weddings",
+                "{{weddingId}}"
+              ]
+            },
+            "description": "Admin only. Supply one or more of title (trimmed, 1–150 chars), brideName and groomName (trimmed, 1–80 chars), primaryDate (ISO 8601 UTC ending in Z), and masterBudget (nonnegative INR number). Null values are invalid. Returns all Admin details, including the invite token and URL. The server logs ceremony cache deletion failures after a committed save and returns 200. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"masterBudget\": 280000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const isLocalHttp = /^http:\\/\\/(?:localhost|127\\.0\\.0\\.1|\\[::1\\])(?::\\d+)?\\//i.test(pm.variables.replaceIn(pm.request.url.toString()));",
+                  "if (isLocalHttp) pm.request.headers.upsert({ key: 'Origin', value: 'http://localhost:5173' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const status = pm.response.code;",
+                  "const body = pm.response.json();",
+                  "const codes = {400:'VALIDATION_ERROR',401:'UNAUTHENTICATED',403:'FORBIDDEN_ROLE',404:'RESOURCE_NOT_FOUND',429:'RATE_LIMIT_EXCEEDED',500:'INTERNAL_SERVER_ERROR'};",
+                  "pm.test('Returns an approved status and JSON content type', () => {",
+                  "    pm.expect(status).to.be.oneOf([200, 400, 401, 403, 404, 429, 500]);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "pm.test('Matches the role-scoped wedding contract', () => {",
+                  "    if (status !== 200) {",
+                  "        pm.expect(body).to.have.all.keys('success', 'error');",
+                  "        pm.expect(body.success).to.eql(false);",
+                  "        pm.expect(body.error.code).to.eql(codes[status]);",
+                  "        pm.expect(body.error.message).to.be.a('string');",
+                  "        if (status === 429) pm.expect(Number(pm.response.headers.get('Retry-After'))).to.be.above(0);",
+                  "        return;",
+                  "    }",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "    pm.expect(body).to.have.all.keys('success', 'message', 'data');",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.message).to.eql('Wedding settings updated');",
+                  "    const data = body.data;",
+                  "    const common = ['_id','title','brideName','groomName','primaryDate','universalInviteCode','universalInviteUrl','youtubeLiveUrl','youtubeEmbedUrl','myRole'];",
+                  "    const restricted = ['masterBudget','managerInviteToken','managerInviteUrl','totalStorageUsedBytes'];",
+                  "    pm.expect(data.myRole).to.be.oneOf(['ADMIN']);",
+                  "    pm.expect(data).to.have.all.keys(data.myRole === 'ADMIN' ? common.concat(restricted) : common);",
+                  "    pm.expect(data._id).to.match(/^[a-f0-9]{24}$/);",
+                  "    pm.expect(new Date(data.primaryDate).toISOString()).to.eql(data.primaryDate);",
+                  "    for (const name of ['title','brideName','groomName','universalInviteCode']) pm.expect(data[name]).to.be.a('string');",
+                  "    pm.expect(data.universalInviteUrl.endsWith('/invite/' + data.universalInviteCode)).to.eql(true);",
+                  "    for (const name of ['youtubeLiveUrl','youtubeEmbedUrl']) pm.expect(data[name] === null || typeof data[name] === 'string').to.eql(true);",
+                  "    if (data.myRole === 'ADMIN') {",
+                  "        pm.expect(data.masterBudget).to.be.a('number').and.to.be.at.least(0);",
+                  "        pm.expect(data.managerInviteToken).to.match(/^[a-f0-9]{32}$/);",
+                  "        pm.expect(data.managerInviteUrl.endsWith('/join/manager/' + data.managerInviteToken)).to.eql(true);",
+                  "        pm.expect(Number.isInteger(data.totalStorageUsedBytes) && data.totalStorageUsedBytes >= 0).to.eql(true);",
+                  "    }",
+                  "    const input = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "    for (const field of ['title','brideName','groomName']) if (field in input) pm.expect(data[field]).to.eql(input[field].trim());",
+                  "    if ('masterBudget' in input) pm.expect(data.masterBudget).to.eql(input.masterBudget);",
+                  "    if ('primaryDate' in input) pm.expect(data.primaryDate).to.eql(new Date(input.primaryDate).toISOString());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK Admin (synthetic)",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Admin only. Supply one or more of title (trimmed, 1–150 chars), brideName and groomName (trimmed, 1–80 chars), primaryDate (ISO 8601 UTC ending in Z), and masterBudget (nonnegative INR number). Null values are invalid. Returns all Admin details, including the invite token and URL. The server logs ceremony cache deletion failures after a committed save and returns 200. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"masterBudget\": 280000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Wedding settings updated\",\n  \"data\": {\n    \"_id\": \"673b2000a1b2c3d4e5f60010\",\n    \"title\": \"Synthetic Wedding\",\n    \"brideName\": \"Meera Example\",\n    \"groomName\": \"Aarav Example\",\n    \"primaryDate\": \"2027-03-15T00:00:00.000Z\",\n    \"universalInviteCode\": \"synthetic-wedding\",\n    \"universalInviteUrl\": \"https://app.example.test/invite/synthetic-wedding\",\n    \"youtubeLiveUrl\": null,\n    \"youtubeEmbedUrl\": null,\n    \"masterBudget\": 280000,\n    \"managerInviteToken\": \"00112233445566778899aabbccddeeff\",\n    \"managerInviteUrl\": \"https://app.example.test/join/manager/00112233445566778899aabbccddeeff\",\n    \"totalStorageUsedBytes\": 1234,\n    \"myRole\": \"ADMIN\"\n  }\n}"
+            },
+            {
+              "name": "400 Bad Request (synthetic)",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Admin only. Supply one or more of title (trimmed, 1–150 chars), brideName and groomName (trimmed, 1–80 chars), primaryDate (ISO 8601 UTC ending in Z), and masterBudget (nonnegative INR number). Null values are invalid. Returns all Admin details, including the invite token and URL. The server logs ceremony cache deletion failures after a committed save and returns 200. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"masterBudget\": 280000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Invalid request payload\"\n  }\n}"
+            },
+            {
+              "name": "401 Unauthorized (synthetic)",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Admin only. Supply one or more of title (trimmed, 1–150 chars), brideName and groomName (trimmed, 1–80 chars), primaryDate (ISO 8601 UTC ending in Z), and masterBudget (nonnegative INR number). Null values are invalid. Returns all Admin details, including the invite token and URL. The server logs ceremony cache deletion failures after a committed save and returns 200. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"masterBudget\": 280000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"Authentication required\"\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden Manager or Guest (synthetic)",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Admin only. Supply one or more of title (trimmed, 1–150 chars), brideName and groomName (trimmed, 1–80 chars), primaryDate (ISO 8601 UTC ending in Z), and masterBudget (nonnegative INR number). Null values are invalid. Returns all Admin details, including the invite token and URL. The server logs ceremony cache deletion failures after a committed save and returns 200. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"masterBudget\": 280000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"FORBIDDEN_ROLE\",\n    \"message\": \"Insufficient access to this wedding\"\n  }\n}"
+            },
+            {
+              "name": "404 Not Found (synthetic)",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Admin only. Supply one or more of title (trimmed, 1–150 chars), brideName and groomName (trimmed, 1–80 chars), primaryDate (ISO 8601 UTC ending in Z), and masterBudget (nonnegative INR number). Null values are invalid. Returns all Admin details, including the invite token and URL. The server logs ceremony cache deletion failures after a committed save and returns 200. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"masterBudget\": 280000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"RESOURCE_NOT_FOUND\",\n    \"message\": \"Resource not found\"\n  }\n}"
+            },
+            {
+              "name": "429 Too Many Requests (synthetic)",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Admin only. Supply one or more of title (trimmed, 1–150 chars), brideName and groomName (trimmed, 1–80 chars), primaryDate (ISO 8601 UTC ending in Z), and masterBudget (nonnegative INR number). Null values are invalid. Returns all Admin details, including the invite token and URL. The server logs ceremony cache deletion failures after a committed save and returns 200. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"masterBudget\": 280000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Retry-After",
+                  "value": "900"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"RATE_LIMIT_EXCEEDED\",\n    \"message\": \"Rate limit exceeded\"\n  }\n}"
+            },
+            {
+              "name": "500 Internal Server Error (synthetic)",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}"
+                  ]
+                },
+                "description": "Admin only. Supply one or more of title (trimmed, 1–150 chars), brideName and groomName (trimmed, 1–80 chars), primaryDate (ISO 8601 UTC ending in Z), and masterBudget (nonnegative INR number). Null values are invalid. Returns all Admin details, including the invite token and URL. The server logs ceremony cache deletion failures after a committed save and returns 200. Set weddingId to the 24-character hexadecimal ID. Use the cookie jar from the Google sign-in request. GENERAL_API allows 150 requests per user or fallback IP in 15 minutes.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"masterBudget\": 280000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"INTERNAL_SERVER_ERROR\",\n    \"message\": \"Internal server error\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Managers and Invitations",
+      "item": [
+        {
+          "name": "Preview shared Manager invitation",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/invites/manager/{{managerInviteToken}}/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invites",
+                "manager",
+                "{{managerInviteToken}}",
+                "preview"
+              ]
+            },
+            "description": "Public. The path token is the 32-character lowercase hex shared invite. Unknown or malformed links return 404. AUTH_TIER allows 15 requests per IP per 15 minutes. No query or body fields."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1|\\[::1\\])(?::\\d+)?\\//i.test(pm.variables.replaceIn(pm.request.url.toString()))) pm.request.headers.upsert({ key: 'Origin', value: 'http://localhost:5173' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const status = pm.response.code;",
+                  "const body = pm.response.json();",
+                  "const allowed = {\"404\":\"RESOURCE_NOT_FOUND\",\"429\":\"RATE_LIMIT_EXCEEDED\",\"500\":\"INTERNAL_SERVER_ERROR\"};",
+                  "pm.test('Matches the Manager API contract', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    pm.expect(status).to.be.oneOf([200, ...Object.keys(allowed).map(Number)]);",
+                  "    if (status !== 200) {",
+                  "        pm.expect(body).to.have.all.keys('success','error');",
+                  "        pm.expect(body.success).to.eql(false);",
+                  "        pm.expect(body.error.code).to.eql(allowed[status]);",
+                  "        pm.expect(body.error.message).to.be.a('string');",
+                  "        if (status === 429) pm.expect(Number(pm.response.headers.get('Retry-After'))).to.be.above(0);",
+                  "        return;",
+                  "    }",
+                  "    pm.expect(body).to.have.all.keys('success','message','data');",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.message).to.eql(\"Manager invitation valid\");",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "    const data = body.data;",
+                  "    pm.expect(data).to.have.all.keys([\"weddingId\",\"title\",\"brideName\",\"groomName\"]);",
+                  "    pm.expect(data.weddingId).to.match(/^[a-f0-9]{24}$/);",
+                  "    for (const key of ['title','brideName','groomName']) pm.expect(data[key]).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/invites/manager/{{managerInviteToken}}/preview",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invites",
+                    "manager",
+                    "{{managerInviteToken}}",
+                    "preview"
+                  ]
+                },
+                "description": "Public. The path token is the 32-character lowercase hex shared invite. Unknown or malformed links return 404. AUTH_TIER allows 15 requests per IP per 15 minutes. No query or body fields."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Manager invitation valid\",\n  \"data\": {\n    \"weddingId\": \"673b2000a1b2c3d4e5f60010\",\n    \"title\": \"Synthetic Wedding\",\n    \"brideName\": \"Synthetic Bride\",\n    \"groomName\": \"Synthetic Groom\"\n  }\n}"
+            },
+            {
+              "name": "404 Not Found (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/invites/manager/{{managerInviteToken}}/preview",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invites",
+                    "manager",
+                    "{{managerInviteToken}}",
+                    "preview"
+                  ]
+                },
+                "description": "Public. The path token is the 32-character lowercase hex shared invite. Unknown or malformed links return 404. AUTH_TIER allows 15 requests per IP per 15 minutes. No query or body fields."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"RESOURCE_NOT_FOUND\",\n    \"message\": \"Resource not found\"\n  }\n}"
+            },
+            {
+              "name": "429 Too Many Requests (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/invites/manager/{{managerInviteToken}}/preview",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invites",
+                    "manager",
+                    "{{managerInviteToken}}",
+                    "preview"
+                  ]
+                },
+                "description": "Public. The path token is the 32-character lowercase hex shared invite. Unknown or malformed links return 404. AUTH_TIER allows 15 requests per IP per 15 minutes. No query or body fields."
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Retry-After",
+                  "value": "900"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"RATE_LIMIT_EXCEEDED\",\n    \"message\": \"Rate limit exceeded\"\n  }\n}"
+            },
+            {
+              "name": "500 Internal Server Error (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/invites/manager/{{managerInviteToken}}/preview",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invites",
+                    "manager",
+                    "{{managerInviteToken}}",
+                    "preview"
+                  ]
+                },
+                "description": "Public. The path token is the 32-character lowercase hex shared invite. Unknown or malformed links return 404. AUTH_TIER allows 15 requests per IP per 15 minutes. No query or body fields."
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"INTERNAL_SERVER_ERROR\",\n    \"message\": \"Internal server error\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Claim shared Manager invitation",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/invites/manager/{{managerInviteToken}}/claim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invites",
+                "manager",
+                "{{managerInviteToken}}",
+                "claim"
+              ]
+            },
+            "description": "Requires a Google-authenticated session in Postman’s cookie jar. Repeat claims as Manager are safe and include current assignments. A same-wedding Admin gets 400 and a same-wedding Guest gets 403. Unknown or malformed links return 404. AUTH_TIER allows 15 requests per IP per 15 minutes. No query or body fields."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1|\\[::1\\])(?::\\d+)?\\//i.test(pm.variables.replaceIn(pm.request.url.toString()))) pm.request.headers.upsert({ key: 'Origin', value: 'http://localhost:5173' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const status = pm.response.code;",
+                  "const body = pm.response.json();",
+                  "const allowed = {\"400\":\"VALIDATION_ERROR\",\"401\":\"UNAUTHENTICATED\",\"403\":\"FORBIDDEN_ROLE\",\"404\":\"RESOURCE_NOT_FOUND\",\"429\":\"RATE_LIMIT_EXCEEDED\",\"500\":\"INTERNAL_SERVER_ERROR\"};",
+                  "pm.test('Matches the Manager API contract', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    pm.expect(status).to.be.oneOf([200, ...Object.keys(allowed).map(Number)]);",
+                  "    if (status !== 200) {",
+                  "        pm.expect(body).to.have.all.keys('success','error');",
+                  "        pm.expect(body.success).to.eql(false);",
+                  "        pm.expect(body.error.code).to.eql(allowed[status]);",
+                  "        pm.expect(body.error.message).to.be.a('string');",
+                  "        if (status === 429) pm.expect(Number(pm.response.headers.get('Retry-After'))).to.be.above(0);",
+                  "        return;",
+                  "    }",
+                  "    pm.expect(body).to.have.all.keys('success','message','data');",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.message).to.eql(\"You have joined the wedding as a Manager\");",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "    const data = body.data;",
+                  "    pm.expect(data).to.have.all.keys([\"weddingId\",\"role\",\"assignedCeremonyIds\"]);",
+                  "    pm.expect(data.weddingId).to.match(/^[a-f0-9]{24}$/);",
+                  "    pm.expect(data.role).to.eql('MANAGER');",
+                  "    pm.expect(data.assignedCeremonyIds).to.be.an('array');",
+                  "    for (const id of data.assignedCeremonyIds) pm.expect(id).to.match(/^[a-f0-9]{24}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK (synthetic)",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/invites/manager/{{managerInviteToken}}/claim",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invites",
+                    "manager",
+                    "{{managerInviteToken}}",
+                    "claim"
+                  ]
+                },
+                "description": "Requires a Google-authenticated session in Postman’s cookie jar. Repeat claims as Manager are safe and include current assignments. A same-wedding Admin gets 400 and a same-wedding Guest gets 403. Unknown or malformed links return 404. AUTH_TIER allows 15 requests per IP per 15 minutes. No query or body fields."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"You have joined the wedding as a Manager\",\n  \"data\": {\n    \"weddingId\": \"673b2000a1b2c3d4e5f60010\",\n    \"role\": \"MANAGER\",\n    \"assignedCeremonyIds\": []\n  }\n}"
+            },
+            {
+              "name": "400 Bad Request (synthetic)",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/invites/manager/{{managerInviteToken}}/claim",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invites",
+                    "manager",
+                    "{{managerInviteToken}}",
+                    "claim"
+                  ]
+                },
+                "description": "Requires a Google-authenticated session in Postman’s cookie jar. Repeat claims as Manager are safe and include current assignments. A same-wedding Admin gets 400 and a same-wedding Guest gets 403. Unknown or malformed links return 404. AUTH_TIER allows 15 requests per IP per 15 minutes. No query or body fields."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Invalid request payload\"\n  }\n}"
+            },
+            {
+              "name": "401 Unauthorized (synthetic)",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/invites/manager/{{managerInviteToken}}/claim",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invites",
+                    "manager",
+                    "{{managerInviteToken}}",
+                    "claim"
+                  ]
+                },
+                "description": "Requires a Google-authenticated session in Postman’s cookie jar. Repeat claims as Manager are safe and include current assignments. A same-wedding Admin gets 400 and a same-wedding Guest gets 403. Unknown or malformed links return 404. AUTH_TIER allows 15 requests per IP per 15 minutes. No query or body fields."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"Authentication required\"\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden (synthetic)",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/invites/manager/{{managerInviteToken}}/claim",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invites",
+                    "manager",
+                    "{{managerInviteToken}}",
+                    "claim"
+                  ]
+                },
+                "description": "Requires a Google-authenticated session in Postman’s cookie jar. Repeat claims as Manager are safe and include current assignments. A same-wedding Admin gets 400 and a same-wedding Guest gets 403. Unknown or malformed links return 404. AUTH_TIER allows 15 requests per IP per 15 minutes. No query or body fields."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"FORBIDDEN_ROLE\",\n    \"message\": \"Insufficient access to this wedding\"\n  }\n}"
+            },
+            {
+              "name": "404 Not Found (synthetic)",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/invites/manager/{{managerInviteToken}}/claim",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invites",
+                    "manager",
+                    "{{managerInviteToken}}",
+                    "claim"
+                  ]
+                },
+                "description": "Requires a Google-authenticated session in Postman’s cookie jar. Repeat claims as Manager are safe and include current assignments. A same-wedding Admin gets 400 and a same-wedding Guest gets 403. Unknown or malformed links return 404. AUTH_TIER allows 15 requests per IP per 15 minutes. No query or body fields."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"RESOURCE_NOT_FOUND\",\n    \"message\": \"Resource not found\"\n  }\n}"
+            },
+            {
+              "name": "429 Too Many Requests (synthetic)",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/invites/manager/{{managerInviteToken}}/claim",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invites",
+                    "manager",
+                    "{{managerInviteToken}}",
+                    "claim"
+                  ]
+                },
+                "description": "Requires a Google-authenticated session in Postman’s cookie jar. Repeat claims as Manager are safe and include current assignments. A same-wedding Admin gets 400 and a same-wedding Guest gets 403. Unknown or malformed links return 404. AUTH_TIER allows 15 requests per IP per 15 minutes. No query or body fields."
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Retry-After",
+                  "value": "900"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"RATE_LIMIT_EXCEEDED\",\n    \"message\": \"Rate limit exceeded\"\n  }\n}"
+            },
+            {
+              "name": "500 Internal Server Error (synthetic)",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/invites/manager/{{managerInviteToken}}/claim",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invites",
+                    "manager",
+                    "{{managerInviteToken}}",
+                    "claim"
+                  ]
+                },
+                "description": "Requires a Google-authenticated session in Postman’s cookie jar. Repeat claims as Manager are safe and include current assignments. A same-wedding Admin gets 400 and a same-wedding Guest gets 403. Unknown or malformed links return 404. AUTH_TIER allows 15 requests per IP per 15 minutes. No query or body fields."
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"INTERNAL_SERVER_ERROR\",\n    \"message\": \"Internal server error\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Managers and Shared Invite",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weddings",
+                "{{weddingId}}",
+                "managers"
+              ]
+            },
+            "description": "Sign in as the wedding Admin first. Set weddingId to the owned wedding ID. The API returns only Manager profiles and ceremony names from this wedding. Reloading the roster as Admin retries Redis cleanup for any Manager removal that already committed. Copy the current token to managerInviteToken to test preview or claim. No query or body fields."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1|\\[::1\\])(?::\\d+)?\\//i.test(pm.variables.replaceIn(pm.request.url.toString()))) pm.request.headers.upsert({ key: 'Origin', value: 'http://localhost:5173' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const status = pm.response.code;",
+                  "const body = pm.response.json();",
+                  "const allowed = {\"400\":\"VALIDATION_ERROR\",\"401\":\"UNAUTHENTICATED\",\"403\":\"FORBIDDEN_ROLE\",\"429\":\"RATE_LIMIT_EXCEEDED\",\"500\":\"INTERNAL_SERVER_ERROR\"};",
+                  "pm.test('Matches the Manager API contract', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    pm.expect(status).to.be.oneOf([200, ...Object.keys(allowed).map(Number)]);",
+                  "    if (status !== 200) {",
+                  "        pm.expect(body).to.have.all.keys('success','error');",
+                  "        pm.expect(body.success).to.eql(false);",
+                  "        pm.expect(body.error.code).to.eql(allowed[status]);",
+                  "        pm.expect(body.error.message).to.be.a('string');",
+                  "        if (status === 429) pm.expect(Number(pm.response.headers.get('Retry-After'))).to.be.above(0);",
+                  "        return;",
+                  "    }",
+                  "    pm.expect(body).to.have.all.keys('success','message','data');",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.message).to.eql(\"Managers fetched successfully\");",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "    const data = body.data;",
+                  "    pm.expect(data).to.have.all.keys([\"managerInviteToken\",\"managerInviteUrl\",\"managers\"]);",
+                  "    pm.expect(data.managerInviteToken).to.match(/^[a-f0-9]{32}$/);",
+                  "    pm.expect(data.managerInviteUrl).to.match(/^https?:/);",
+                  "    pm.expect(data.managerInviteUrl).to.include('/join/manager/' + data.managerInviteToken);",
+                  "    pm.expect(data.managers).to.be.an('array');",
+                  "    for (const manager of data.managers) {",
+                  "        pm.expect(manager).to.have.all.keys('_id','name','email','avatarUrl','assignedCeremonies');",
+                  "        pm.expect(manager._id).to.match(/^[a-f0-9]{24}$/);",
+                  "        pm.expect(manager.avatarUrl === null || typeof manager.avatarUrl === 'string').to.eql(true);",
+                  "        for (const ceremony of manager.assignedCeremonies) pm.expect(ceremony).to.have.all.keys('_id','name');",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers"
+                  ]
+                },
+                "description": "Sign in as the wedding Admin first. Set weddingId to the owned wedding ID. The API returns only Manager profiles and ceremony names from this wedding. Reloading the roster as Admin retries Redis cleanup for any Manager removal that already committed. Copy the current token to managerInviteToken to test preview or claim. No query or body fields."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Managers fetched successfully\",\n  \"data\": {\n    \"managerInviteToken\": \"00112233445566778899aabbccddeeff\",\n    \"managerInviteUrl\": \"https://frontend.example.test/join/manager/00112233445566778899aabbccddeeff\",\n    \"managers\": [\n      {\n        \"_id\": \"673b1000a1b2c3d4e5f60022\",\n        \"name\": \"Synthetic Manager\",\n        \"email\": \"manager@example.test\",\n        \"avatarUrl\": null,\n        \"assignedCeremonies\": [\n          {\n            \"_id\": \"673b4000a1b2c3d4e5f60030\",\n            \"name\": \"Synthetic Haldi\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+            },
+            {
+              "name": "400 Bad Request (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers"
+                  ]
+                },
+                "description": "Sign in as the wedding Admin first. Set weddingId to the owned wedding ID. The API returns only Manager profiles and ceremony names from this wedding. Reloading the roster as Admin retries Redis cleanup for any Manager removal that already committed. Copy the current token to managerInviteToken to test preview or claim. No query or body fields."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Invalid request payload\"\n  }\n}"
+            },
+            {
+              "name": "401 Unauthorized (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers"
+                  ]
+                },
+                "description": "Sign in as the wedding Admin first. Set weddingId to the owned wedding ID. The API returns only Manager profiles and ceremony names from this wedding. Reloading the roster as Admin retries Redis cleanup for any Manager removal that already committed. Copy the current token to managerInviteToken to test preview or claim. No query or body fields."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"Authentication required\"\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers"
+                  ]
+                },
+                "description": "Sign in as the wedding Admin first. Set weddingId to the owned wedding ID. The API returns only Manager profiles and ceremony names from this wedding. Reloading the roster as Admin retries Redis cleanup for any Manager removal that already committed. Copy the current token to managerInviteToken to test preview or claim. No query or body fields."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"FORBIDDEN_ROLE\",\n    \"message\": \"Insufficient access to this wedding\"\n  }\n}"
+            },
+            {
+              "name": "429 Too Many Requests (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers"
+                  ]
+                },
+                "description": "Sign in as the wedding Admin first. Set weddingId to the owned wedding ID. The API returns only Manager profiles and ceremony names from this wedding. Reloading the roster as Admin retries Redis cleanup for any Manager removal that already committed. Copy the current token to managerInviteToken to test preview or claim. No query or body fields."
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Retry-After",
+                  "value": "900"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"RATE_LIMIT_EXCEEDED\",\n    \"message\": \"Rate limit exceeded\"\n  }\n}"
+            },
+            {
+              "name": "500 Internal Server Error (synthetic)",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers"
+                  ]
+                },
+                "description": "Sign in as the wedding Admin first. Set weddingId to the owned wedding ID. The API returns only Manager profiles and ceremony names from this wedding. Reloading the roster as Admin retries Redis cleanup for any Manager removal that already committed. Copy the current token to managerInviteToken to test preview or claim. No query or body fields."
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"INTERNAL_SERVER_ERROR\",\n    \"message\": \"Internal server error\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Reset Shared Manager Invite",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers/reset-invite",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weddings",
+                "{{weddingId}}",
+                "managers",
+                "reset-invite"
+              ]
+            },
+            "description": "Admin only. Copy the previous token before reset to verify preview and claim return 404 for the old link. Set managerInviteToken to the returned token to try the new link. Existing Managers keep their memberships. No query or body fields."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1|\\[::1\\])(?::\\d+)?\\//i.test(pm.variables.replaceIn(pm.request.url.toString()))) pm.request.headers.upsert({ key: 'Origin', value: 'http://localhost:5173' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const status = pm.response.code;",
+                  "const body = pm.response.json();",
+                  "const allowed = {\"400\":\"VALIDATION_ERROR\",\"401\":\"UNAUTHENTICATED\",\"403\":\"FORBIDDEN_ROLE\",\"429\":\"RATE_LIMIT_EXCEEDED\",\"500\":\"INTERNAL_SERVER_ERROR\"};",
+                  "pm.test('Matches the Manager API contract', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    pm.expect(status).to.be.oneOf([200, ...Object.keys(allowed).map(Number)]);",
+                  "    if (status !== 200) {",
+                  "        pm.expect(body).to.have.all.keys('success','error');",
+                  "        pm.expect(body.success).to.eql(false);",
+                  "        pm.expect(body.error.code).to.eql(allowed[status]);",
+                  "        pm.expect(body.error.message).to.be.a('string');",
+                  "        if (status === 429) pm.expect(Number(pm.response.headers.get('Retry-After'))).to.be.above(0);",
+                  "        return;",
+                  "    }",
+                  "    pm.expect(body).to.have.all.keys('success','message','data');",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.message).to.eql(\"Manager invitation link reset successfully\");",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "    const data = body.data;",
+                  "    pm.expect(data).to.have.all.keys([\"managerInviteToken\",\"managerInviteUrl\"]);",
+                  "    pm.expect(data.managerInviteToken).to.match(/^[a-f0-9]{32}$/);",
+                  "    pm.expect(data.managerInviteUrl).to.match(/^https?:/);",
+                  "    pm.expect(data.managerInviteUrl).to.include('/join/manager/' + data.managerInviteToken);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK (synthetic)",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers/reset-invite",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers",
+                    "reset-invite"
+                  ]
+                },
+                "description": "Admin only. Copy the previous token before reset to verify preview and claim return 404 for the old link. Set managerInviteToken to the returned token to try the new link. Existing Managers keep their memberships. No query or body fields."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Manager invitation link reset successfully\",\n  \"data\": {\n    \"managerInviteToken\": \"00112233445566778899aabbccddeeff\",\n    \"managerInviteUrl\": \"https://frontend.example.test/join/manager/00112233445566778899aabbccddeeff\"\n  }\n}"
+            },
+            {
+              "name": "400 Bad Request (synthetic)",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers/reset-invite",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers",
+                    "reset-invite"
+                  ]
+                },
+                "description": "Admin only. Copy the previous token before reset to verify preview and claim return 404 for the old link. Set managerInviteToken to the returned token to try the new link. Existing Managers keep their memberships. No query or body fields."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Invalid request payload\"\n  }\n}"
+            },
+            {
+              "name": "401 Unauthorized (synthetic)",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers/reset-invite",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers",
+                    "reset-invite"
+                  ]
+                },
+                "description": "Admin only. Copy the previous token before reset to verify preview and claim return 404 for the old link. Set managerInviteToken to the returned token to try the new link. Existing Managers keep their memberships. No query or body fields."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"Authentication required\"\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden (synthetic)",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers/reset-invite",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers",
+                    "reset-invite"
+                  ]
+                },
+                "description": "Admin only. Copy the previous token before reset to verify preview and claim return 404 for the old link. Set managerInviteToken to the returned token to try the new link. Existing Managers keep their memberships. No query or body fields."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"FORBIDDEN_ROLE\",\n    \"message\": \"Insufficient access to this wedding\"\n  }\n}"
+            },
+            {
+              "name": "429 Too Many Requests (synthetic)",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers/reset-invite",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers",
+                    "reset-invite"
+                  ]
+                },
+                "description": "Admin only. Copy the previous token before reset to verify preview and claim return 404 for the old link. Set managerInviteToken to the returned token to try the new link. Existing Managers keep their memberships. No query or body fields."
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Retry-After",
+                  "value": "900"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"RATE_LIMIT_EXCEEDED\",\n    \"message\": \"Rate limit exceeded\"\n  }\n}"
+            },
+            {
+              "name": "500 Internal Server Error (synthetic)",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers/reset-invite",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers",
+                    "reset-invite"
+                  ]
+                },
+                "description": "Admin only. Copy the previous token before reset to verify preview and claim return 404 for the old link. Set managerInviteToken to the returned token to try the new link. Existing Managers keep their memberships. No query or body fields."
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"INTERNAL_SERVER_ERROR\",\n    \"message\": \"Internal server error\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remove Manager and Revoke Sessions",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers/{{managerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "weddings",
+                "{{weddingId}}",
+                "managers",
+                "{{managerId}}"
+              ]
+            },
+            "description": "Admin only. Set managerId from the Manager list. Removal clears this wedding’s Manager membership and ceremony assignments, invalidates its ceremony cache, and revokes the account’s active sessions. If the API returns 500 after committing removal, retry DELETE or reload the Admin roster to finish revocation. The current shared link can still be claimed after signing in again. No query or body fields."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (/^http:\\/\\/(?:localhost|127\\.0\\.0\\.1|\\[::1\\])(?::\\d+)?\\//i.test(pm.variables.replaceIn(pm.request.url.toString()))) pm.request.headers.upsert({ key: 'Origin', value: 'http://localhost:5173' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const status = pm.response.code;",
+                  "const body = pm.response.json();",
+                  "const allowed = {\"400\":\"VALIDATION_ERROR\",\"401\":\"UNAUTHENTICATED\",\"403\":\"FORBIDDEN_ROLE\",\"404\":\"RESOURCE_NOT_FOUND\",\"429\":\"RATE_LIMIT_EXCEEDED\",\"500\":\"INTERNAL_SERVER_ERROR\"};",
+                  "pm.test('Matches the Manager API contract', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    pm.expect(status).to.be.oneOf([200, ...Object.keys(allowed).map(Number)]);",
+                  "    if (status !== 200) {",
+                  "        pm.expect(body).to.have.all.keys('success','error');",
+                  "        pm.expect(body.success).to.eql(false);",
+                  "        pm.expect(body.error.code).to.eql(allowed[status]);",
+                  "        pm.expect(body.error.message).to.be.a('string');",
+                  "        if (status === 429) pm.expect(Number(pm.response.headers.get('Retry-After'))).to.be.above(0);",
+                  "        return;",
+                  "    }",
+                  "    pm.expect(body).to.have.all.keys('success','message','data');",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.message).to.eql(\"Manager removed and active sessions terminated\");",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "    const data = body.data;",
+                  "    pm.expect(data).to.have.all.keys([\"removedManagerId\"]);",
+                  "    pm.expect(data.removedManagerId).to.eql(pm.variables.get('managerId').toLowerCase());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK (synthetic)",
+              "originalRequest": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers/{{managerId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers",
+                    "{{managerId}}"
+                  ]
+                },
+                "description": "Admin only. Set managerId from the Manager list. Removal clears this wedding’s Manager membership and ceremony assignments, invalidates its ceremony cache, and revokes the account’s active sessions. If the API returns 500 after committing removal, retry DELETE or reload the Admin roster to finish revocation. The current shared link can still be claimed after signing in again. No query or body fields."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Manager removed and active sessions terminated\",\n  \"data\": {\n    \"removedManagerId\": \"673b1000a1b2c3d4e5f60022\"\n  }\n}"
+            },
+            {
+              "name": "400 Bad Request (synthetic)",
+              "originalRequest": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers/{{managerId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers",
+                    "{{managerId}}"
+                  ]
+                },
+                "description": "Admin only. Set managerId from the Manager list. Removal clears this wedding’s Manager membership and ceremony assignments, invalidates its ceremony cache, and revokes the account’s active sessions. If the API returns 500 after committing removal, retry DELETE or reload the Admin roster to finish revocation. The current shared link can still be claimed after signing in again. No query or body fields."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Invalid request payload\"\n  }\n}"
+            },
+            {
+              "name": "401 Unauthorized (synthetic)",
+              "originalRequest": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers/{{managerId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers",
+                    "{{managerId}}"
+                  ]
+                },
+                "description": "Admin only. Set managerId from the Manager list. Removal clears this wedding’s Manager membership and ceremony assignments, invalidates its ceremony cache, and revokes the account’s active sessions. If the API returns 500 after committing removal, retry DELETE or reload the Admin roster to finish revocation. The current shared link can still be claimed after signing in again. No query or body fields."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"Authentication required\"\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden (synthetic)",
+              "originalRequest": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers/{{managerId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers",
+                    "{{managerId}}"
+                  ]
+                },
+                "description": "Admin only. Set managerId from the Manager list. Removal clears this wedding’s Manager membership and ceremony assignments, invalidates its ceremony cache, and revokes the account’s active sessions. If the API returns 500 after committing removal, retry DELETE or reload the Admin roster to finish revocation. The current shared link can still be claimed after signing in again. No query or body fields."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"FORBIDDEN_ROLE\",\n    \"message\": \"Insufficient access to this wedding\"\n  }\n}"
+            },
+            {
+              "name": "404 Not Found (synthetic)",
+              "originalRequest": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers/{{managerId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers",
+                    "{{managerId}}"
+                  ]
+                },
+                "description": "Admin only. Set managerId from the Manager list. Removal clears this wedding’s Manager membership and ceremony assignments, invalidates its ceremony cache, and revokes the account’s active sessions. If the API returns 500 after committing removal, retry DELETE or reload the Admin roster to finish revocation. The current shared link can still be claimed after signing in again. No query or body fields."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"RESOURCE_NOT_FOUND\",\n    \"message\": \"Resource not found\"\n  }\n}"
+            },
+            {
+              "name": "429 Too Many Requests (synthetic)",
+              "originalRequest": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers/{{managerId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers",
+                    "{{managerId}}"
+                  ]
+                },
+                "description": "Admin only. Set managerId from the Manager list. Removal clears this wedding’s Manager membership and ceremony assignments, invalidates its ceremony cache, and revokes the account’s active sessions. If the API returns 500 after committing removal, retry DELETE or reload the Admin roster to finish revocation. The current shared link can still be claimed after signing in again. No query or body fields."
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Retry-After",
+                  "value": "900"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"RATE_LIMIT_EXCEEDED\",\n    \"message\": \"Rate limit exceeded\"\n  }\n}"
+            },
+            {
+              "name": "500 Internal Server Error (synthetic)",
+              "originalRequest": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/weddings/{{weddingId}}/managers/{{managerId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "weddings",
+                    "{{weddingId}}",
+                    "managers",
+                    "{{managerId}}"
+                  ]
+                },
+                "description": "Admin only. Set managerId from the Manager list. Removal clears this wedding’s Manager membership and ceremony assignments, invalidates its ceremony cache, and revokes the account’s active sessions. If the API returns 500 after committing removal, retry DELETE or reload the Admin roster to finish revocation. The current shared link can still be claimed after signing in again. No query or body fields."
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"INTERNAL_SERVER_ERROR\",\n    \"message\": \"Internal server error\"\n  }\n}"
+            }
+          ]
         }
       ]
     }

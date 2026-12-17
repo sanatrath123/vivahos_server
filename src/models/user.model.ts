@@ -32,6 +32,7 @@ export const userSchema = new Schema({
   defaultWeddingId: { type: Schema.Types.ObjectId, ref: 'Wedding', default: null },
   adminProfile: { type: adminProfile, default: null },
   memberships: { type: [membership], required: true, default: [] },
+  sessionEpoch: { type: String, default: '0' },
   lastLoginAt: { type: Date, required: true, default: Date.now },
 }, { collection: 'users', timestamps: true, bufferCommands: false, autoCreate: false, autoIndex: false });
 

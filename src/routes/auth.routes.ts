@@ -3,7 +3,6 @@ import type { RedisReply } from 'rate-limit-redis';
 import type { IndexedRedisSessionStore } from '../config/session.store';
 import { createAuthController } from '../controllers/auth.controller';
 import { requireAuth, validateAuthOrigin } from '../middlewares/auth.middleware';
-import { createRateLimiter } from '../middlewares/rateLimit.middleware';
 import type { createSessionMiddleware } from '../middlewares/session.middleware';
 import type { createAuthService } from '../services/auth.service';
 
@@ -20,12 +19,12 @@ export function createAuthRouter(
   options: AuthRouterOptions,
   sessionAccess: ReturnType<typeof createSessionMiddleware>,
   generalLimiter: RequestHandler,
+  authLimiter: RequestHandler,
   frontendOrigin?: string,
 ) {
   const router = Router();
-  const { store, service, sendRedisCommand } = options;
+  const { store, service } = options;
   const { middleware: loadSession, loadForVerifiedSignIn, cookieOptions, canUseSession } = sessionAccess;
-  const authLimiter = createRateLimiter('AUTH_TIER', sendRedisCommand);
   const validateOrigin = validateAuthOrigin(frontendOrigin);
   const controller = createAuthController(service, store, cookieOptions, canUseSession);
 

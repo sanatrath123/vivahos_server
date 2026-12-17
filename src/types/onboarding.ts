@@ -1,12 +1,8 @@
 import { z } from 'zod';
 import { hostSides, type AdminProfile } from './auth';
+import { weddingSettingsBody } from './wedding';
 
-export const onboardingBody = z.object({
-  brideName: z.string().trim().min(1).max(80),
-  groomName: z.string().trim().min(1).max(80),
-  title: z.string().trim().min(1).max(150),
-  primaryDate: z.iso.datetime().pipe(z.coerce.date()),
-  masterBudget: z.number().nonnegative(),
+export const onboardingBody = weddingSettingsBody.extend({
   adminPhone: z.string().regex(/^[6-9]\d{9}$/),
   hostSide: z.enum(hostSides),
 });

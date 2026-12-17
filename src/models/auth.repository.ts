@@ -76,6 +76,7 @@ export function createGoogleUserRepository(connection: Connection): SaveGoogleUs
 
     return {
       userId: user._id.toHexString(),
+      sessionEpoch: user.sessionEpoch ?? '0',
       email: user.email,
       name: user.name,
       avatarUrl: user.avatarUrl ?? null,

@@ -8,7 +8,7 @@ export const requireAuth: RequestHandler = (request, _response, next) => {
 };
 
 export function requireWeddingRole(roles: readonly WeddingRole[]): RequestHandler {
-  return (request, _response, next) => {
+  return (request, response, next) => {
     const user = request.session?.user;
     if (!user) return next(new AppError('UNAUTHENTICATED'));
     const membership = user.memberships.find(({ weddingId }) => weddingId === request.params.weddingId);
@@ -16,6 +16,7 @@ export function requireWeddingRole(roles: readonly WeddingRole[]): RequestHandle
         (membership.role === 'GUEST' && !membership.isPhoneVerified)) {
       return next(new AppError('FORBIDDEN_ROLE'));
     }
+    response.locals.weddingRole = membership.role;
     next();
   };
 }
